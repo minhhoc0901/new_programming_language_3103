@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: 123456
+    volumes:
+      - mongo-data:/data/db
+      - mongo-key:/etc/mongo
+    command: >
+      bash -c "if [ ! -f /etc/mongo/mongo-keyfile ]; then openssl rand -base64 756 > /etc/mongo/mongo-keyfile; chmod 400 /etc/mongo/mongo-keyfile; chown 999:999 /etc/mongo/mongo-keyfile; fi; exec docker-entrypoint.sh mongod --bind_ip_all --replSet rs0 --keyFile /etc/mongo/mongo-keyfile"
+    healthcheck:
+      test: ["CMD", "mongosh", "-u", "admin", "-p", "123456", "--eval", "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  mongo-data:
+    external: true
+  mongo-key:
